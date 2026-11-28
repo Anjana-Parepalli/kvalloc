@@ -1,14 +1,4 @@
-class MemoryManager {
-private:
-    // Total memory capacity
-    // Representation of allocated/free memory
-    // Mapping from request IDs to allocations
+int main() {
 
-public:
-    // Constructor
-
-    // allocate(...)
-    // free(...)
-
-    // get_utilization(...)
-};
+    return 0;
+}
