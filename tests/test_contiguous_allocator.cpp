@@ -263,6 +263,6 @@ int main() {
     test_utilization();
     test_zero_capacity_utilization();
 
-    std::cout << "All allocator tests passed!\n";
+    std::cout << "All contiguous allocator tests passed!\n";
     return 0;
 }

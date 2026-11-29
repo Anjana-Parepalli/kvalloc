@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(kvalloc
     src/contiguous_allocator.cpp
+    src/paged_allocator.cpp
 )
 
 target_include_directories(kvalloc
@@ -25,6 +26,7 @@ enable_testing()
 
 add_executable(kvalloc_tests
     tests/test_contiguous_allocator.cpp
+    tests/test_paged_allocator.cpp
 )
 
 target_link_libraries(kvalloc_tests PRIVATE kvalloc)
