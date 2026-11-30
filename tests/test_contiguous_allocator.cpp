@@ -1,10 +1,7 @@
 #include "KVAlloc/contiguous_allocator.hpp"
 
 #include <cassert>
-#include <cmath>
 #include <iostream>
-
-// ---------------- ALLOCATION TESTS ----------------
 
 void test_zero_capacity() {
     ContiguousAllocator allocator(0);
@@ -18,8 +15,6 @@ void test_basic_allocation() {
     assert(allocator.allocate(1, 20));
     assert(allocator.allocate(2, 30));
     assert(allocator.allocate(3, 50));
-
-    // All memory is allocated.
     assert(!allocator.allocate(4, 1));
 }
 
@@ -34,8 +29,6 @@ void test_oversized_allocation() {
     ContiguousAllocator allocator(100);
 
     assert(!allocator.allocate(1, 101));
-
-    // Failed allocation must not consume memory.
     assert(allocator.allocate(1, 100));
 }
 
@@ -44,18 +37,12 @@ void test_duplicate_request_id() {
 
     assert(allocator.allocate(1, 20));
     assert(!allocator.allocate(1, 30));
-
-    // Duplicate allocation must not consume more memory.
     assert(allocator.allocate(2, 80));
 }
 
 void test_zero_size_allocation() {
     ContiguousAllocator allocator(100);
-
-    // Our chosen policy: reject zero-size allocations.
     assert(!allocator.allocate(1, 0));
-
-    // Request ID should still be available.
     assert(allocator.allocate(1, 100));
 }
 
@@ -67,20 +54,11 @@ void test_first_fit_allocation() {
     assert(allocator.allocate(3, 20));
     assert(allocator.allocate(4, 30));
 
-    assert(allocator.deallocate(1)); // Free [0, 20)
-    assert(allocator.deallocate(3)); // Free [50, 70)
-
-    // First fit should use [0, 15).
+    assert(allocator.deallocate(1));
+    assert(allocator.deallocate(3));
     assert(allocator.allocate(5, 15));
-
-    // The remaining [15, 20) is too small.
-    // Next 10-unit allocation should use [50, 60).
     assert(allocator.allocate(6, 10));
-
-    // [60, 70) remains available.
     assert(allocator.allocate(7, 10));
-
-    // Only [15, 20) remains free.
     assert(!allocator.allocate(8, 6));
     assert(allocator.allocate(8, 5));
 }
@@ -94,9 +72,6 @@ void test_fragmentation_allocation_failure() {
 
     assert(allocator.deallocate(1));
     assert(allocator.deallocate(3));
-
-    // Total free memory = 60.
-    // Largest contiguous free region = 30.
     assert(!allocator.allocate(4, 50));
 
     assert(allocator.allocate(4, 30));
@@ -108,8 +83,6 @@ void test_allocation_after_failure() {
     assert(!allocator.allocate(1, 60));
     assert(allocator.allocate(1, 50));
 }
-
-// ---------------- DEALLOCATION TESTS ----------------
 
 void test_deallocate_nonexistent() {
     ContiguousAllocator allocator(100);
@@ -189,13 +162,9 @@ void test_deallocation_order() {
     assert(allocator.allocate(1, 20));
     assert(allocator.allocate(2, 30));
     assert(allocator.allocate(3, 50));
-
-    // Deallocate in a non-sequential order.
     assert(allocator.deallocate(2));
     assert(allocator.deallocate(1));
     assert(allocator.deallocate(3));
-
-    // Entire memory should be coalesced.
     assert(allocator.allocate(4, 100));
 }
 
@@ -237,8 +206,6 @@ void test_zero_capacity_utilization() {
     assert(allocator.get_utilization() == 0.0);
 }
 
-// ---------------- TEST RUNNER ----------------
-
 int main() {
     test_zero_capacity();
     test_basic_allocation();
@@ -263,6 +230,6 @@ int main() {
     test_utilization();
     test_zero_capacity_utilization();
 
-    std::cout << "All contiguous allocator tests passed!\n";
+    std::cout << "Contiguous allocator tests passed!\n";
     return 0;
 }
