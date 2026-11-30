@@ -56,7 +56,7 @@ bool ContiguousAllocator::deallocate(RequestID request_id) {
         return false;
     }
 
-    Region alloc_region = it->second;
+    auto alloc_region = it->second;
 
     // Get the bounds of the allocated region
     std::size_t alloc_start = alloc_region.start;

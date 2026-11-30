@@ -59,7 +59,23 @@ bool PagedAllocator::allocate(RequestID request_id, std::size_t size) {
 }
 
 bool PagedAllocator::deallocate(RequestID request_id) {
-    return false;
+    // Use an iterator to access the request ID's allocated memory
+    auto it = allocations.find(request_id);
+
+    // Check if the allocated memory region even exists
+    if (it == allocations.end()) {
+        return false;
+    }
+
+    const auto& blocks = it->second.blocks;
+
+    // Prepare-and-commit by reserving space (preparing), then inserting blocks into free_blocks and erasing the allocation (committing)
+    free_blocks.reserve(free_blocks.size() + blocks.size());
+    free_blocks.insert(free_blocks.end(), blocks.begin(), blocks.end());
+
+    allocations.erase(it);
+
+    return true;
 }
 
 double PagedAllocator::get_utilization() const {
