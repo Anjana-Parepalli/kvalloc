@@ -18,3 +18,54 @@ PagedAllocator::PagedAllocator(std::size_t capacity, std::size_t block_size) : c
 std::size_t PagedAllocator::get_num_blocks() const {
     return num_blocks;
 }
+
+bool PagedAllocator::allocate(RequestID request_id, std::size_t size) {
+    // Check whether the request ID already exists
+    if (allocations.find(request_id) != allocations.end()) {
+        // Reject duplicate request IDs
+        return false;
+    }
+
+    // Reject trivial (zero size) allocations
+    if (size == 0) {
+        return false;
+    }
+
+    // Compute the number of blocks required
+    std::size_t num_blocks_required = size/block_size + (size % block_size != 0);
+
+    // Check if there are enough remaining free blocks
+    if (num_blocks_required > free_blocks.size()) {
+        return false;
+    }
+
+    // Use the prepare-and-commit approach to avoid partial modification of memory state in case of errors
+    std::vector<std::size_t> temp_blocks;
+    temp_blocks.reserve(num_blocks_required);
+
+    for (std::size_t i = 0; i < num_blocks_required; i++) {
+        // Read rather than modify the free_blocks vector
+        temp_blocks.push_back(free_blocks[(free_blocks.size() - 1) - i]);
+    }
+
+    // Commit the allocation and the modification of free_blocks
+    allocations.emplace(request_id, RequestAllocation{std::move(temp_blocks), size});
+
+    for (std::size_t i = 0; i < num_blocks_required; i++) {
+        free_blocks.pop_back();
+    }
+
+    return true;
+}
+
+bool PagedAllocator::deallocate(RequestID request_id) {
+    return false;
+}
+
+double PagedAllocator::get_utilization() const {
+    return 0.0;
+}
+
+double PagedAllocator::get_internal_fragmentation() const {
+    return 0.0;
+}

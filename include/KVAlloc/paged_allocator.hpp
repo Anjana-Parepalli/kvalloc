@@ -7,13 +7,18 @@
 
 using RequestID = std::uint64_t;
 
+struct RequestAllocation {
+    std::vector<std::size_t> blocks;
+    std::size_t request_size;
+};
+
 class PagedAllocator {
 private:
     std::size_t capacity;
     std::size_t block_size;
     std::size_t num_blocks;
-    std::vector<size_t> free_blocks;
-    std::unordered_map<size_t, std::vector<size_t>> block_tables;
+    std::vector<std::size_t> free_blocks;
+    std::unordered_map<RequestID, RequestAllocation> allocations;
 
 public:
     PagedAllocator(std::size_t capacity, std::size_t block_size);
