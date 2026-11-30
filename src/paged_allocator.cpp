@@ -79,9 +79,46 @@ bool PagedAllocator::deallocate(RequestID request_id) {
 }
 
 double PagedAllocator::get_utilization() const {
-    return 0.0;
+    // Check if capacity is zero
+    if (capacity == 0) {
+        return 0.0;
+    }
+
+    std::size_t total_allocated_space = 0;
+
+    for (auto it = allocations.begin(); it != allocations.end(); it++) {
+        const auto& allocation = it->second;
+
+        std::size_t allocated_space = allocation.blocks.size() * block_size;
+        total_allocated_space += allocated_space;
+    }
+
+    return static_cast<double> (total_allocated_space)/capacity;
 }
 
 double PagedAllocator::get_internal_fragmentation() const {
-    return 0.0;
+    // Check if capacity is zero
+    if (capacity == 0) {
+        return 0.0;
+    }
+
+    std::size_t total_unused_space = 0;
+    std::size_t total_allocated_space = 0;
+
+    for (auto it = allocations.begin(); it != allocations.end(); it++) {
+        const auto& allocation = it->second;
+
+        std::size_t allocated_space = allocation.blocks.size() * block_size;
+        std::size_t unused_space = allocated_space - allocation.request_size;
+
+        total_allocated_space += allocated_space;
+        total_unused_space += unused_space;
+    }
+
+    // The final result becomes NaN if total_unused_space = 0
+    if (total_allocated_space == 0) {
+        return 0.0;
+    }
+
+    return static_cast<double> (total_unused_space)/total_allocated_space * 100;
 }

@@ -1,6 +1,7 @@
 #include "KVAlloc/paged_allocator.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <stdexcept>
 #include <iostream>
 
@@ -217,6 +218,144 @@ void test_deallocation_preserves_other_requests() {
     assert(!allocator.allocate(5, 1));
 }
 
+// Compare floating-point values with a tolerance.
+bool approximately_equal(double a, double b) {
+    return std::abs(a - b) < 1e-9;
+}
+
+void test_initial_metrics() {
+    PagedAllocator allocator(128, 16);
+
+    assert(approximately_equal(allocator.get_utilization(), 0.0));
+    assert(approximately_equal(allocator.get_internal_fragmentation(), 0.0));
+}
+
+void test_zero_capacity_metrics() {
+    PagedAllocator allocator(0, 16);
+
+    assert(approximately_equal(allocator.get_utilization(), 0.0));
+    assert(approximately_equal(allocator.get_internal_fragmentation(), 0.0));
+}
+
+void test_single_request_metrics() {
+    PagedAllocator allocator(128, 16);
+
+    assert(allocator.allocate(1, 35));
+
+    // 3 blocks reserved = 48 units.
+    assert(approximately_equal(allocator.get_utilization(), 48.0 / 128.0));
+
+    // 13 units wasted out of 48 reserved.
+    assert(approximately_equal(
+        allocator.get_internal_fragmentation(),
+        (13.0 / 48.0) * 100.0
+    ));
+}
+
+void test_exact_block_allocation_metrics() {
+    PagedAllocator allocator(128, 16);
+
+    assert(allocator.allocate(1, 32));
+
+    assert(approximately_equal(allocator.get_utilization(), 32.0 / 128.0));
+    assert(approximately_equal(allocator.get_internal_fragmentation(), 0.0));
+}
+
+void test_multiple_request_metrics() {
+    PagedAllocator allocator(128, 16);
+
+    assert(allocator.allocate(1, 10)); // 16 reserved, 6 wasted
+    assert(allocator.allocate(2, 17)); // 32 reserved, 15 wasted
+    assert(allocator.allocate(3, 32)); // 32 reserved, 0 wasted
+
+    // Total reserved = 80.
+    assert(approximately_equal(allocator.get_utilization(), 80.0 / 128.0));
+
+    // Total wasted = 21 out of 80.
+    assert(approximately_equal(
+        allocator.get_internal_fragmentation(),
+        (21.0 / 80.0) * 100.0
+    ));
+}
+
+void test_full_pool_metrics() {
+    PagedAllocator allocator(64, 16);
+
+    assert(allocator.allocate(1, 1));
+    assert(allocator.allocate(2, 1));
+    assert(allocator.allocate(3, 1));
+    assert(allocator.allocate(4, 1));
+
+    // All four physical blocks are reserved.
+    assert(approximately_equal(allocator.get_utilization(), 1.0));
+
+    // Each block contains only one useful unit.
+    assert(approximately_equal(
+        allocator.get_internal_fragmentation(),
+        (60.0 / 64.0) * 100.0
+    ));
+}
+
+void test_metrics_after_deallocation() {
+    PagedAllocator allocator(128, 16);
+
+    assert(allocator.allocate(1, 35)); // 48 reserved, 13 wasted
+    assert(allocator.allocate(2, 16)); // 16 reserved, 0 wasted
+
+    assert(approximately_equal(allocator.get_utilization(), 64.0 / 128.0));
+    assert(approximately_equal(
+        allocator.get_internal_fragmentation(),
+        (13.0 / 64.0) * 100.0
+    ));
+
+    assert(allocator.deallocate(1));
+
+    assert(approximately_equal(allocator.get_utilization(), 16.0 / 128.0));
+    assert(approximately_equal(allocator.get_internal_fragmentation(), 0.0));
+
+    assert(allocator.deallocate(2));
+
+    assert(approximately_equal(allocator.get_utilization(), 0.0));
+    assert(approximately_equal(allocator.get_internal_fragmentation(), 0.0));
+}
+
+void test_metrics_after_failed_allocation() {
+    PagedAllocator allocator(64, 16);
+
+    assert(allocator.allocate(1, 20)); // 32 reserved, 12 wasted
+
+    const double utilization = allocator.get_utilization();
+    const double fragmentation = allocator.get_internal_fragmentation();
+
+    assert(!allocator.allocate(2, 100));
+    assert(!allocator.allocate(1, 10));
+    assert(!allocator.allocate(3, 0));
+
+    assert(approximately_equal(allocator.get_utilization(), utilization));
+    assert(approximately_equal(allocator.get_internal_fragmentation(), fragmentation));
+}
+
+void test_non_divisible_capacity_metrics() {
+    PagedAllocator allocator(100, 16);
+
+    assert(allocator.allocate(1, 96));
+
+    // 96 of 100 physical units are reserved.
+    assert(approximately_equal(allocator.get_utilization(), 0.96));
+
+    // All allocated blocks are completely filled.
+    assert(approximately_equal(allocator.get_internal_fragmentation(), 0.0));
+}
+
+void test_no_complete_blocks_metrics() {
+    PagedAllocator allocator(8, 16);
+
+    assert(!allocator.allocate(1, 1));
+
+    assert(approximately_equal(allocator.get_utilization(), 0.0));
+    assert(approximately_equal(allocator.get_internal_fragmentation(), 0.0));
+}
+
 int main() {
     test_constructor();
     test_basic_allocation();
@@ -239,6 +378,16 @@ int main() {
     test_deallocate_zero_capacity();
     test_deallocation_preserves_other_requests();
     
+    test_initial_metrics();
+    test_zero_capacity_metrics();
+    test_single_request_metrics();
+    test_exact_block_allocation_metrics();
+    test_multiple_request_metrics();
+    test_full_pool_metrics();
+    test_metrics_after_deallocation();
+    test_metrics_after_failed_allocation();
+    test_non_divisible_capacity_metrics();
+    test_no_complete_blocks_metrics();
 
     std::cout << "All paged allocator tests passed!\n";
     return 0;
