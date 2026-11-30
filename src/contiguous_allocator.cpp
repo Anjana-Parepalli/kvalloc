@@ -1,12 +1,12 @@
 #include "KVAlloc/contiguous_allocator.hpp"
 
-ContiguousAllocator::ContiguousAllocator(size_t capacity) : capacity(capacity) {
+ContiguousAllocator::ContiguousAllocator(std::size_t capacity) : capacity(capacity) {
     if (capacity > 0) {
         free_regions.push_back(Region{0, capacity});
     }
 }
 
-bool ContiguousAllocator::allocate(RequestID request_id, size_t size) {
+bool ContiguousAllocator::allocate(RequestID request_id, std::size_t size) {
     // Check whether the request ID already exists
     if (allocations.find(request_id) != allocations.end()) {
         // Reject duplicate request IDs
@@ -20,7 +20,7 @@ bool ContiguousAllocator::allocate(RequestID request_id, size_t size) {
 
     // Iterate over all free regions
     // Allocate memory based on first fit
-    for (size_t i = 0; i < free_regions.size(); i++) {
+    for (std::size_t i = 0; i < free_regions.size(); i++) {
         auto& region = free_regions[i];
 
         if (region.length >= size) {
@@ -56,26 +56,26 @@ bool ContiguousAllocator::deallocate(RequestID request_id) {
         return false;
     }
 
-    Region alloc_region = it->second;
+    auto alloc_region = it->second;
 
     // Get the bounds of the allocated region
-    size_t alloc_start = alloc_region.start;
-    size_t alloc_end = alloc_start + alloc_region.length;
+    std::size_t alloc_start = alloc_region.start;
+    std::size_t alloc_end = alloc_start + alloc_region.length;
 
     // Potentially coalesce adjacent free regions into one free region by tracking bounds
-    size_t free_start = alloc_start;
-    size_t free_end = alloc_end;
+    std::size_t free_start = alloc_start;
+    std::size_t free_end = alloc_end;
 
     // Track the insert position for the freed region
-    size_t insert_idx = 0;
+    std::size_t insert_idx = 0;
 
     // Iterate over the already existing free regions
-    for (size_t i = 0; i < free_regions.size(); i++) {
+    for (std::size_t i = 0; i < free_regions.size(); i++) {
         Region& curr_region = free_regions[i];
 
         // Get the bounds of the current free region
-        size_t curr_start = curr_region.start;
-        size_t curr_end = curr_start + curr_region.length;
+        std::size_t curr_start = curr_region.start;
+        std::size_t curr_end = curr_start + curr_region.length;
 
         // Check if the current free region is directly before the previously allocated region
         if (curr_end == alloc_start) {
