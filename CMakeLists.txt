@@ -20,4 +20,8 @@ if(BUILD_TESTING)
     add_executable(test_paged_allocator tests/test_paged_allocator.cpp)
     target_link_libraries(test_paged_allocator PRIVATE kvalloc)
     add_test(NAME PagedAllocator COMMAND test_paged_allocator)
+
+    add_executable(event_tests tests/test_event.cpp)
+    target_link_libraries(event_tests PRIVATE kvalloc)
+    add_test(NAME event_tests COMMAND event_tests)
 endif()

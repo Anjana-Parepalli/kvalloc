@@ -1,7 +1,6 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
+#include "KVAlloc/types.hpp"
 #include <unordered_map>
 #include <vector>
 
