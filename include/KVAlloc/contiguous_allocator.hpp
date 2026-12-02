@@ -4,8 +4,6 @@
 #include <unordered_map>
 #include <vector>
 
-using RequestID = std::uint64_t;
-
 struct Region {
     std::size_t start;
     std::size_t length;

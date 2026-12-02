@@ -4,8 +4,6 @@
 #include <unordered_map>
 #include <vector>
 
-using RequestID = std::uint64_t;
-
 struct RequestAllocation {
     std::vector<std::size_t> blocks;
     std::size_t request_size;
