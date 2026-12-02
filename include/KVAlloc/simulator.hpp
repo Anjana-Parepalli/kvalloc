@@ -11,7 +11,7 @@ class Simulator {
 private:
     A& allocator;
     std::priority_queue<Event, std::vector<Event>, EventCompare> event_queue;
-    TimeStep current_time;
+    TimeStep current_time{0};
 
 public:
     Simulator(A& allocator) : allocator(allocator) {
