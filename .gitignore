@@ -3,3 +3,4 @@ kvalloc_tests
 *.dSYM
 cmake-build-*/
 build/
+.vscode/
