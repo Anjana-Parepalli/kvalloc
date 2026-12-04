@@ -14,9 +14,9 @@ using EventQueue = std::priority_queue<
 void test_chronological_order() {
     EventQueue events;
 
-    events.push({1, EventType::Arrival, 10});
-    events.push({2, EventType::Arrival, 2});
-    events.push({3, EventType::Arrival, 5});
+    events.push({.request_id = 1, .workload_index = 2, .type = EventType::Arrival, .time = 10});
+    events.push({.request_id = 2, .workload_index = 0, .type = EventType::Arrival, .time = 2});
+    events.push({.request_id = 3, .workload_index = 1, .type = EventType::Arrival, .time = 5});
 
     assert(events.top().time == 2);
     events.pop();
@@ -33,8 +33,8 @@ void test_chronological_order() {
 void test_completion_priority() {
     EventQueue events;
 
-    events.push({1, EventType::Arrival, 5});
-    events.push({2, EventType::Completion, 5});
+    events.push({.request_id = 1, .workload_index = 2, .type = EventType::Arrival, .time = 5});
+    events.push({.request_id = 2, .workload_index = 0, .type = EventType::Completion, .time = 5});
 
     assert(events.top().type == EventType::Completion);
     events.pop();
@@ -45,8 +45,8 @@ void test_completion_priority() {
 void test_time_precedes_type() {
     EventQueue events;
 
-    events.push({1, EventType::Completion, 10});
-    events.push({2, EventType::Arrival, 2});
+    events.push({.request_id = 1, .workload_index = 2, .type = EventType::Completion, .time = 10});
+    events.push({.request_id = 2, .workload_index = 0, .type = EventType::Arrival, .time = 2});
 
     assert(events.top().request_id == 2);
     events.pop();
@@ -57,9 +57,9 @@ void test_time_precedes_type() {
 void test_request_id_tie_breaker() {
     EventQueue events;
 
-    events.push({3, EventType::Arrival, 5});
-    events.push({1, EventType::Arrival, 5});
-    events.push({2, EventType::Arrival, 5});
+    events.push({.request_id = 3, .workload_index = 1, .type = EventType::Arrival, .time = 5});
+    events.push({.request_id = 1, .workload_index = 2, .type = EventType::Arrival, .time = 5});
+    events.push({.request_id = 2, .workload_index = 0, .type = EventType::Arrival, .time = 5});
 
     for (RequestID id = 1; id <= 3; ++id) {
         assert(events.top().request_id == id);
@@ -72,8 +72,8 @@ void test_request_id_tie_breaker() {
 void test_identical_events() {
     EventCompare compare;
 
-    const Event a{1, EventType::Arrival, 5};
-    const Event b{1, EventType::Arrival, 5};
+    const Event a{.request_id = 1, .workload_index = 2, .type = EventType::Arrival, .time = 5};
+    const Event b{.request_id = 1, .workload_index = 2, .type = EventType::Arrival, .time = 5};
 
     assert(!compare(a, a));
     assert(!compare(a, b));
@@ -83,10 +83,10 @@ void test_identical_events() {
 void test_mixed_events() {
     EventQueue events;
 
-    events.push({3, EventType::Arrival, 5});
-    events.push({2, EventType::Arrival, 2});
-    events.push({1, EventType::Completion, 5});
-    events.push({1, EventType::Arrival, 5});
+    events.push({.request_id = 3, .workload_index = 1, .type = EventType::Arrival, .time = 5});
+    events.push({.request_id = 2, .workload_index = 0, .type = EventType::Arrival, .time = 2});
+    events.push({.request_id = 1, .workload_index = 2, .type = EventType::Completion, .time = 5});
+    events.push({.request_id = 1, .workload_index = 2, .type = EventType::Arrival, .time = 5});
 
     assert(events.top().request_id == 2);
     events.pop();
@@ -105,6 +105,35 @@ void test_mixed_events() {
     assert(events.empty());
 }
 
+void test_workload_index_preserved() {
+    EventQueue events;
+    events.push({.request_id = 107, .workload_index = 0,
+                 .type = EventType::Arrival, .time = 5});
+    events.push({.request_id = 42, .workload_index = 1,
+                 .type = EventType::Arrival, .time = 5});
+
+    assert(events.top().request_id == 42);
+    assert(events.top().workload_index == 1);
+    events.pop();
+
+    assert(events.top().request_id == 107);
+    assert(events.top().workload_index == 0);
+    events.pop();
+    assert(events.empty());
+}
+
+void test_workload_index_not_ordering_key() {
+    EventCompare compare;
+    // Synthetic events: only the workload index differs.
+    const Event a{.request_id = 42, .workload_index = 0,
+                  .type = EventType::Arrival, .time = 5};
+    const Event b{.request_id = 42, .workload_index = 9,
+                  .type = EventType::Arrival, .time = 5};
+
+    assert(!compare(a, b));
+    assert(!compare(b, a));
+}
+
 int main() {
     test_chronological_order();
     test_completion_priority();
@@ -113,6 +142,9 @@ int main() {
     test_identical_events();
     test_mixed_events();
 
-    std::cout << "All 6 event tests passed!\n";
+    test_workload_index_preserved();
+    test_workload_index_not_ordering_key();
+
+    std::cout << "All 8 event tests passed!\n";
     return 0;
 }

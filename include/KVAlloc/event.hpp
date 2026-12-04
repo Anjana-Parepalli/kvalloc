@@ -9,6 +9,7 @@ enum class EventType {
 
 struct Event {
     RequestID request_id;
+    std::size_t workload_index;
     EventType type;
     TimeStep time;
 };
