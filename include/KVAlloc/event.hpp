@@ -2,6 +2,10 @@
 
 #include "KVAlloc/types.hpp"
 
+/**
+ * Later, benchmark the performance difference between retaining request_id and removing request_id.
+ */
+
 enum class EventType {
     Arrival = 0, 
     Completion = 1

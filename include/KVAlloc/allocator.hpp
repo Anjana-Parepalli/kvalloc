@@ -1,7 +1,6 @@
 #pragma once
 
 #include "KVAlloc/types.hpp"
-#include <cstddef>
 #include <concepts>
 
 template <typename T>
