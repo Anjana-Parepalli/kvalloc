@@ -1,5 +1,4 @@
 #include "KVAlloc/event.hpp"
-
 #include <cassert>
 #include <iostream>
 #include <queue>
@@ -145,6 +144,7 @@ int main() {
     test_workload_index_preserved();
     test_workload_index_not_ordering_key();
 
-    std::cout << "All 8 event tests passed!\n";
+    std::cout << "All event tests passed!" << std::endl;
+
     return 0;
 }

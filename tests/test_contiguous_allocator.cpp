@@ -1,5 +1,4 @@
 #include "KVAlloc/contiguous_allocator.hpp"
-
 #include <cassert>
 #include <iostream>
 
@@ -230,6 +229,7 @@ int main() {
     test_utilization();
     test_zero_capacity_utilization();
 
-    std::cout << "Contiguous allocator tests passed!\n";
+    std::cout << "All contiguous allocator tests passed!" << std::endl;
+
     return 0;
 }

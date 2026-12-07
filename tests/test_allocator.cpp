@@ -33,7 +33,7 @@ struct NonConstUtilizationAllocator {
 static_assert(!Allocator<NonConstUtilizationAllocator>);
 
 int main() {
-    std::cout << "All compile-time allocator concept assertions passed!\n";
+    std::cout << "All compile-time allocator concept assertions passed!" << std::endl;
 
     return 0;
 }

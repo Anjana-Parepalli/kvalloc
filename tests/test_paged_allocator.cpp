@@ -1,5 +1,4 @@
 #include "KVAlloc/paged_allocator.hpp"
-
 #include <cassert>
 #include <cmath>
 #include <stdexcept>
@@ -345,6 +344,7 @@ int main() {
     test_non_divisible_capacity_metrics();
     test_no_complete_blocks_metrics();
 
-    std::cout << "Paged allocator tests passed!\n";
+    std::cout << "All paged allocator tests passed!" << std::endl;
+
     return 0;
 }

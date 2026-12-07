@@ -20,6 +20,8 @@ private:
     void initialize_events(std::span<const Request> workload) {
         // Use a vector to store events - heapify this after for bottom-up heap construction
         // Bottom-up heap construction takes O(n) time, top-down heap construction takes O(n * log(n)) time
+        // Realistically, since we don't know all events ahead of time, we would use top-down heap construction
+        // Bottom-up heap construction is merely an optimization for discrete event simulation
         std::vector<Event> events;
         events.reserve(workload.size());
 
