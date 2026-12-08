@@ -2,6 +2,7 @@
 #include <cassert>
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -334,6 +335,187 @@ void test_unsorted_workload() {
     assert(allocator.get_operation_history() == expected);
 }
 
+void test_simultaneous_arrivals() {
+    RecordingAllocator allocator;
+    Simulator simulator(allocator);
+
+    const std::vector<Request> workload{
+        {
+            .id = 30, 
+            .arrival_time = 0, 
+            .memory_required = 40, 
+            .duration = 5
+        }, 
+        {
+            .id = 10, 
+            .arrival_time = 0, 
+            .memory_required = 20, 
+            .duration = 3
+        }, 
+        {
+            .id = 20, 
+            .arrival_time = 0, 
+            .memory_required = 30, 
+            .duration = 4
+        }
+    };
+
+    simulator.run(workload);
+
+    const std::vector<OperationRecord> expected{
+        {
+            .type = OperationType::Allocate,
+            .request_id = 10, 
+            .memory_size = 20, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Allocate,
+            .request_id = 20, 
+            .memory_size = 30, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Allocate,
+            .request_id = 30, 
+            .memory_size = 40, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Deallocate,
+            .request_id = 10, 
+            .memory_size = std::nullopt, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Deallocate,
+            .request_id = 20, 
+            .memory_size = std::nullopt, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Deallocate,
+            .request_id = 30, 
+            .memory_size = std::nullopt, 
+            .result = true
+        }
+    };
+
+    assert(allocator.get_operation_history() == expected);
+}
+
+void test_simultaneous_completions() {
+    RecordingAllocator allocator;
+    Simulator simulator(allocator);
+
+    const std::vector<Request> workload{
+        {
+            .id = 30, 
+            .arrival_time = 0, 
+            .memory_required = 40, 
+            .duration = 6
+        }, 
+        {
+            .id = 20, 
+            .arrival_time = 1, 
+            .memory_required = 30, 
+            .duration = 5
+        }, 
+        {
+            .id = 10, 
+            .arrival_time = 2, 
+            .memory_required = 20, 
+            .duration = 4
+        }
+    };
+
+    simulator.run(workload);
+
+    const std::vector<OperationRecord> expected{
+        {
+            .type = OperationType::Allocate,
+            .request_id = 30, 
+            .memory_size = 40, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Allocate,
+            .request_id = 20, 
+            .memory_size = 30, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Allocate,
+            .request_id = 10, 
+            .memory_size = 20, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Deallocate,
+            .request_id = 10, 
+            .memory_size = std::nullopt, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Deallocate,
+            .request_id = 20, 
+            .memory_size = std::nullopt, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Deallocate,
+            .request_id = 30, 
+            .memory_size = std::nullopt, 
+            .result = true
+        }
+    };
+
+    assert(allocator.get_operation_history() == expected);
+}
+
+void test_forced_deallocation() {
+    RecordingAllocator allocator({}, {42});
+    Simulator simulator(allocator);
+
+    const std::vector<Request> workload{
+        {
+            .id = 42, 
+            .arrival_time = 0, 
+            .memory_required = 40, 
+            .duration = 5
+        }
+    };
+
+    // Check that a logic error was thrown
+    bool exception_thrown = false;
+
+    try {
+        simulator.run(workload);
+    } catch (const std::logic_error&) {
+        exception_thrown = true;
+    }
+
+    assert(exception_thrown);
+
+    // After that, check that the results match expectations
+    const std::vector<OperationRecord> expected{
+        {
+            .type = OperationType::Allocate, 
+            .request_id = 42, 
+            .memory_size = 40, 
+            .result = true
+        }, 
+        {
+            .type = OperationType::Deallocate, 
+            .request_id = 42, 
+            .memory_size = std::nullopt, 
+            .result = false
+        }
+    };
+
+    assert(allocator.get_operation_history() == expected);
+}
+
 int main() {
     static_assert(Allocator<RecordingAllocator>);
 
@@ -343,6 +525,9 @@ int main() {
     test_overlapping_requests();
     test_completion_arrival_collision();
     test_unsorted_workload();
+    test_simultaneous_arrivals();
+    test_simultaneous_completions();
+    test_forced_deallocation();
 
     std::cout << "All simulator tests passed!" << std::endl;
 
