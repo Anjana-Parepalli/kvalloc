@@ -57,7 +57,6 @@ private:
 
             // We removed an allocation event to make space for a completion event
             // event_queue never exceeds its reserved size, so it's safe to push the completion event
-            // Simulator state will never be compromised by pushing the completion event
             event_queue.push(completion_event);
         }
     }

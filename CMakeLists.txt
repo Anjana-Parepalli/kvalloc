@@ -32,4 +32,8 @@ if(BUILD_TESTING)
     add_executable(simulator_tests tests/test_simulator.cpp)
     target_link_libraries(simulator_tests PRIVATE kvalloc)
     add_test(NAME simulator_tests COMMAND simulator_tests)
+
+    add_executable(simulator_integration_tests tests/test_simulator_integration.cpp)
+    target_link_libraries(simulator_integration_tests PRIVATE kvalloc)
+    add_test(NAME simlulator_integration_tests COMMAND simulator_integration_tests)
 endif()
